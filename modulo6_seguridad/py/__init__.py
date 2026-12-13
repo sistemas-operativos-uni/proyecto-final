@@ -1,1 +1,1 @@
-# Autenticación, autorización por rol y cifrado de boletas simuladas.
+"""Módulo 6: autenticación, control de acceso, cifrado y virtualización."""
