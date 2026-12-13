@@ -50,13 +50,13 @@
 #include <ctype.h>
 #include <errno.h>
 #include <pthread.h>
-// #include <semaphore.h>
+#include <semaphore.h>
 #include <stdarg.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-    #include <string.h>
+#include <string.h>
 #include <time.h>
 
 #define NUM_CURSOS 4
