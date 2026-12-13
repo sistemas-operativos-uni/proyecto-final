@@ -1,1 +1,1 @@
-# Simulación de nodos y comunicación distribuida reproducible.
+"""Módulo 7: comunicación entre nodos con paso de mensajes y RPC."""
