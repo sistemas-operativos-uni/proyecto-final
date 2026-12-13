@@ -127,6 +127,8 @@ class SistemaArchivos:
             bloques, indice = self._reservar(len(trozos), metodo, nombre)
         except (ErrorArchivo, ValueError) as error:
             self._anotar(usuario, "crear", nombre, "error", error=str(error))
+            if isinstance(error, ErrorArchivo):
+                raise
             raise ErrorArchivo(str(error)) from error
 
         for bloque, trozo in zip(bloques, trozos):
