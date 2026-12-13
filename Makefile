@@ -1,6 +1,7 @@
 PYTHON ?= python3
 
-.PHONY: help install test cargar procesos procesos-c planificacion comparacion clean
+.PHONY: help install test cargar procesos procesos-c planificacion comparacion clean \
+	gui integral sincronizacion paginacion memoria archivos seguridad distribuidos programas-c
 
 help:
 	@echo "install       Instala las dependencias Python"
@@ -10,6 +11,10 @@ help:
 	@echo "procesos-c     Demostraciones en C del Módulo 1 (fork/exec/wait e hilos)"
 	@echo "planificacion Gantt y métricas de FCFS, SJF, Prioridad y RR (ALGORITMO, ESCENARIO, QUANTUM, CAMBIO_CONTEXTO)"
 	@echo "comparacion   Igual que planificacion y guarda procesos_<escenario>.csv/.json/.png (RESULTADOS=carpeta)"
+	@echo "gui           Abre la interfaz gráfica (python gui.py)"
+	@echo "integral      Ejecuta los siete módulos y muestra el resumen"
+	@echo "sincronizacion, paginacion, memoria, archivos, seguridad, distribuidos: un módulo cada uno"
+	@echo "programas-c   Compila y ejecuta las demostraciones en C de los módulos 2 y 5"
 	@echo "clean         Elimina objetos y cachés generados"
 
 install:
@@ -47,6 +52,21 @@ comparacion:
 	$(PYTHON) -m modulo1_procesos.py.cli --escenario $(ESCENARIO) --algoritmo todos \
 		--quantum $(QUANTUM) --cambio-contexto $(CAMBIO_CONTEXTO) --exportar --resultados $(RESULTADOS)
 
+gui:
+	$(PYTHON) gui.py
+
+integral:
+	$(PYTHON) main.py integral
+
+sincronizacion paginacion memoria archivos seguridad distribuidos:
+	$(PYTHON) main.py $@
+
+programas-c:
+	$(MAKE) -C modulo2_sincronizacion/c demo
+	$(MAKE) -C modulo5_es_archivos/c demo
+
 clean:
+	$(MAKE) -C modulo2_sincronizacion/c clean
+	$(MAKE) -C modulo5_es_archivos/c clean
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
 	find . -type f \( -name '*.o' -o -name '*.obj' \) -delete

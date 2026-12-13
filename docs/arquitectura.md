@@ -2,16 +2,16 @@
 
 ## Estilo
 
-SO-Sim comienza como un simulador modular de línea de comandos. El equipo mantiene los módulos en un solo repositorio y separa cada mecanismo por responsabilidad. No introduce microservicios, base de datos ni una interfaz web porque el caso se resuelve con escenarios locales reproducibles.
+SO-Sim es un simulador modular con dos puertas de entrada: la línea de comandos (`main.py`) y una interfaz gráfica de escritorio en Tkinter (`gui.py`). El equipo mantiene los módulos en un solo repositorio y separa cada mecanismo por responsabilidad. No introduce microservicios, base de datos ni una interfaz web porque el caso se resuelve con escenarios locales reproducibles.
 
 ## Capas y dependencias
 
-`main.py` será el punto de entrada y delegará la ejecución al orquestador. El orquestador cargará configuración y escenarios mediante `core/`, invocará módulos y combinará resultados. `core/` contiene modelos neutrales y contratos; no importa implementaciones de módulos. Cada módulo importa contratos de `core/` y mantiene sus algoritmos dentro de su propia carpeta. Ningún módulo importa otro módulo. `tests/` puede importar componentes públicos, pero el código de producción no importa pruebas.
+`main.py` y `gui.py` son los puntos de entrada y delegan la ejecución en `orquestador.py`. El orquestador cargará configuración y escenarios mediante `core/`, invocará módulos y combinará resultados. `core/` contiene modelos neutrales y contratos; no importa implementaciones de módulos. Cada módulo importa contratos de `core/` y mantiene sus algoritmos dentro de su propia carpeta. Ningún módulo importa otro módulo. `tests/` puede importar componentes públicos, pero el código de producción no importa pruebas.
 
 Dirección permitida:
 
 ```text
-main.py -> orquestación -> core y módulos
+main.py, gui.py (interfaz/) -> orquestador.py -> core y módulos
 módulos -> contratos y modelos de core
 core -X-> módulos concretos
 módulo A -X-> módulo B
@@ -43,15 +43,15 @@ Adán implementa bloques contiguos, asignación por primer, mejor y peor ajuste,
 
 ### Módulo 5 Entrada salida y sistema de archivos
 
-Implementa las operaciones de E/S del registro simulado, persistencia de archivos, métodos de asignación de archivos y permisos básicos. El responsable queda pendiente de asignación por el equipo.
+Simula sondeo, interrupciones y DMA con una línea de tiempo por actor, compara el buffering, implementa un sistema de archivos de bloques con asignación contigua, enlazada e indexada y permisos `rwx`, y demuestra E/S POSIX en C (`open`, `write`, `fstat`, `lseek`, `read`).
 
 ### Módulo 6 Seguridad
 
-Implementa autenticación de prueba, autorización por rol y cifrado de boletas simuladas. No guarda secretos ni credenciales reales. El responsable queda pendiente de asignación por el equipo.
+Implementa autenticación con PBKDF2 y bloqueo, autorización por rol con auditoría, cifrado híbrido (Fernet + RSA) con firma de boletas simuladas y la comparación de máquinas virtuales y contenedores. No guarda secretos ni credenciales reales.
 
 ### Módulo 7 Sistemas distribuidos
 
-Simula nodos de facultades y mensajes para coordinar cursos dentro del escenario local. El responsable queda pendiente de asignación por el equipo.
+Simula nodos de facultades que coordinan cupos por RPC sobre una red con pérdidas y reintentos, con relojes de Lamport y exclusión mutua centralizada. También intercambia mensajes entre procesos reales del SO.
 
 ## Escenarios y resultados
 
@@ -64,3 +64,7 @@ Simula nodos de facultades y mensajes para coordinar cursos dentro del escenario
 - Las comparaciones de algoritmos usan exactamente el mismo escenario.
 - Un fallo recuperable de un módulo queda registrado y no se convierte en una salida silenciosa.
 - La ejecución integral conserva eventos suficientes para explicar las métricas.
+
+## Interfaz gráfica
+
+`interfaz/` contiene una pestaña por módulo (`pestana_*.py`) y piezas comunes (`comun.py`: tablas, formularios y gráficos dibujados en Canvas). Las pestañas llaman a las funciones públicas de cada módulo y nunca al revés: ningún módulo importa la GUI. Los errores de datos se muestran en la barra de estado. El detalle está en [`gui.md`](gui.md).

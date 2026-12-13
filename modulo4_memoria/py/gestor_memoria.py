@@ -10,10 +10,8 @@ Un error de una solicitud (sin espacio, proceso desconocido, tamaño que no
 coincide) no detiene la simulación: queda registrado y se sigue con el paso
 siguiente.
 
-Pendiente de integración: ``core/modelos.py`` y ``core/contratos.py`` todavía
-no definen ``SimulationConfig`` ni ``ModuleResult``. Mientras tanto este
-módulo usa sus propias clases con los mismos campos acordados; cuando el
-núcleo exista, ``ResultadoMemoria`` se adapta a ``ModuleResult``.
+Integración: ``adaptador.py`` (``ModuloMemoria``) traduce este resultado al
+``ModuleResult`` de ``core/modelos.py`` para el orquestador y la GUI.
 
 Uso desde la raíz del repositorio::
 

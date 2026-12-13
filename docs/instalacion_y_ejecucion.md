@@ -24,7 +24,15 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-`requirements.txt` instala `matplotlib`, `cryptography` y `pytest`.
+`requirements.txt` instala `matplotlib`, `cryptography` y `pytest`. La GUI usa Tkinter, que ya viene con Python en Windows y macOS. En Ubuntu o WSL: `sudo apt install python3-tk`.
+
+## Interfaz gráfica
+
+```text
+python gui.py        (o: make gui)
+```
+
+Abre una ventana con ocho pestañas: Inicio y una por módulo. El detalle de cada pestaña está en [`gui.md`](gui.md). En WSL con Windows 11 la ventana se abre directamente (WSLg); en Windows nativo basta `python gui.py` desde PowerShell.
 
 ## Herramientas del sistema (Debian y Ubuntu)
 
@@ -41,6 +49,7 @@ sudo apt install valgrind        # opcional
 | `pytest` | Ejecutar la suite | No se puede ejecutar `make test` |
 | `matplotlib` | Gráfico de barras de la comparación | La exportación avisa de que no pudo graficar; se conservan el CSV y el JSON |
 | `valgrind` | Buscar errores y fugas de memoria en los programas en C | Se omiten sus pruebas |
+| `python3-tk` (Tkinter) | La interfaz gráfica | `gui.py` avisa cómo instalarlo; la consola funciona igual |
 
 ## Comandos del Módulo 1
 
@@ -98,11 +107,34 @@ make -C modulo1_procesos/c sanitize
 ./modulo1_procesos/c/hilos --demo-carrera
 ```
 
+## Comandos de los módulos 2 a 7
+
+| Comando | Qué hace |
+| --- | --- |
+| `make integral` | Los siete módulos con sus escenarios por defecto y un resumen |
+| `make sincronizacion` | Lectores-escritores con y sin semáforos, contador compartido y productor-consumidor |
+| `make paginacion` | FIFO, LRU y Óptimo sobre `escenarios/accesos_cupos.csv` |
+| `make memoria` | Primer, mejor y peor ajuste sobre `escenarios/solicitudes_memoria.csv` |
+| `make archivos` | Sondeo, interrupciones y DMA, y el recorrido del sistema de archivos |
+| `make seguridad` | Autenticación, control de acceso, cifrado y virtualización |
+| `make distribuidos` | Nodos de facultades con RPC, pérdidas y relojes de Lamport |
+| `make programas-c` | Compila y ejecuta `lectores_escritores`, `semaforos` y `operaciones_io` |
+
+Parámetros en la línea de comandos:
+
+```bash
+python main.py sincronizacion --orden LLEEL --hilos 8
+python main.py paginacion --referencias "7 0 1 2 0 3 0 4" --marcos 3
+python main.py memoria --estrategia peor --total 1024 --unidad 32
+python main.py distribuidos --perdida 0.3 --semilla 11 --procesos-reales
+```
+
 ## Pruebas
 
 ```bash
 make test
 python3 -m pytest tests/test_planificacion.py
+xvfb-run python3 -m pytest tests/test_gui.py
 ```
 
-Las pruebas de otros módulos viven en el mismo directorio `tests/`. Un `pytest` global falla hoy por un error del Módulo 2 ajeno al Módulo 1; el detalle está en la sección de problemas conocidos del [README](../README.md).
+Todas las pruebas viven en `tests/`. La suite completa tiene 910 pruebas y pasa entera. Las de la GUI se omiten si no hay pantalla; en Linux sin pantalla se corren con `xvfb-run`.

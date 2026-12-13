@@ -10,25 +10,49 @@ Los módulos 3 y 4 representan modelos distintos. Paginación traduce direccione
 
 ## Estado del proyecto
 
-Estado a 11 de octubre de 2026.
+Estado a 13 de diciembre de 2026: los siete módulos están implementados, conectados al orquestador y con interfaz gráfica.
 
 | Módulo | Contenido | Responsable | Estado |
 | --- | --- | --- | --- |
 | 1 | Procesos, hilos y planificación | Renato | **Cerrado.** Ver [Módulo 1](#módulo-1-procesos-hilos-y-planificación-cerrado) |
-| 2 | Sincronización de procesos | Kike | Implementado en C. Tiene un error de compilación, ver [Problemas conocidos](#problemas-conocidos) |
-| 3 | Paginación y reemplazo de páginas | Gabriel | En curso, en la rama `feature/modulo3-paginacion`, sin fusionar |
-| 4 | Gestión de memoria contigua y fragmentación | Adán | Implementado y fusionado |
-| 5 | Entrada/salida y sistema de archivos | Pendiente | Esqueleto |
-| 6 | Seguridad | Pendiente | Esqueleto |
-| 7 | Sistemas distribuidos | Pendiente | Esqueleto |
+| 2 | Sincronización de procesos | Kike | Completo: programas en C (compilan sin advertencias) y versión Python con hilos reales para la GUI |
+| 3 | Paginación y reemplazo de páginas | Gabriel | Completo: FIFO, LRU y Óptimo paso a paso, curva de fallos y traducción de direcciones |
+| 4 | Gestión de memoria contigua y fragmentación | Adán | Completo, conectado al contrato común |
+| 5 | Entrada/salida y sistema de archivos | Equipo | Completo: sondeo, interrupciones, DMA, buffering, asignación contigua/enlazada/indexada, permisos y E/S POSIX en C |
+| 6 | Seguridad y virtualización | Equipo | Completo: PBKDF2 con bloqueo, control de acceso por roles, cifrado híbrido con firma y VM frente a contenedores |
+| 7 | Sistemas distribuidos | Equipo | Completo: RPC, relojes de Lamport, pérdidas con reintentos, exclusión mutua centralizada y procesos reales |
+
+## Inicio rápido
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python gui.py
+```
+
+En Linux o WSL, usa `python3 -m venv .venv`, `source .venv/bin/activate` y, si Tkinter falta, `sudo apt install python3-tk`. La GUI abre una ventana con una pestaña por módulo; cada una tiene sus parámetros a la izquierda y un botón para ejecutar. La pestaña **Inicio** corre los siete módulos de una vez.
+
+Sin interfaz gráfica, todo está también en la línea de comandos:
+
+```bash
+python main.py integral
+python main.py sincronizacion --orden LLELEEL
+python main.py paginacion --marcos 3
+python main.py paginacion --referencias "1 2 3 4 1 2 5 1 2 3 4 5" --marcos 4
+python main.py memoria --estrategia mejor
+python main.py archivos
+python main.py seguridad
+python main.py distribuidos --perdida 0.2
+```
 
 ## Arquitectura
 
-`main.py` es el punto de entrada. Tiene los subcomandos `cargar` (valida un escenario y lo muestra) y `procesos` (ejecuta el Módulo 1). Cuando se conecten más módulos, el orquestador cargará un escenario, llamará a cada uno y reunirá sus resultados.
+`main.py` es el punto de entrada de consola y `gui.py` el de la interfaz gráfica. Ambos usan `orquestador.py`, que conoce los siete módulos, los ejecuta por el contrato común y nunca se cae por el error de un módulo: lo devuelve como resultado `fallido`. La GUI vive en `interfaz/`, una pestaña por archivo, dibujada con Tkinter puro (sin matplotlib).
 
 `core/` contiene los modelos y contratos compartidos (`Proceso`, `Evento`, `SimulationConfig`, `ModuleResult` y el protocolo `ModuloSimulacion`), el reloj lógico, la carga y validación de escenarios y las métricas comunes. Cada módulo depende de esos contratos; `core/` no importa módulos concretos y los módulos no se importan entre sí. Pruebas automáticas vigilan que `core/` y el Módulo 1 respeten esas dos reglas.
 
-Cada módulo expone una operación `ejecutar(config)` que devuelve un `ModuleResult` con estado, eventos, métricas y errores recuperables. Hoy solo el Módulo 1 cumple ese contrato; los módulos 2 y 4 usan estructuras propias y se adaptarán después.
+Cada módulo expone una operación `ejecutar(config)` que devuelve un `ModuleResult` con estado, eventos, métricas y errores recuperables. Los siete lo cumplen mediante un `adaptador.py` en su carpeta `py/`. Una prueba revisa que ningún módulo importe a otro.
 
 La estructura completa y los límites de cada carpeta están en [`docs/arquitectura.md`](docs/arquitectura.md). Las decisiones de diseño se registran en `docs/decisiones/`.
 
@@ -87,7 +111,9 @@ El módulo cumple los objetivos del plan. Quedan fuera, y no bloquean el cierre,
 - Python 3.11 o superior.
 - GCC y GNU Make para los componentes C.
 - Linux o WSL para compilar y ejecutar llamadas POSIX como `fork`, `exec`, `wait`, pthreads y semáforos.
-- `matplotlib` para el gráfico del Módulo 1. Sin él, el resto funciona y la exportación avisa de que no pudo graficar.
+- `matplotlib` para el gráfico exportado del Módulo 1. Sin él, el resto funciona y la exportación avisa de que no pudo graficar.
+- `cryptography` para el cifrado del Módulo 6.
+- Tkinter para la GUI. Viene con Python en Windows y macOS; en Ubuntu/WSL se instala con `sudo apt install python3-tk`.
 - Valgrind, opcional.
 
 Las dependencias Python están en `requirements.txt`. La guía [`docs/instalacion_y_ejecucion.md`](docs/instalacion_y_ejecucion.md) detalla la instalación en Linux, WSL y PowerShell, y todos los comandos.
@@ -103,10 +129,25 @@ python -m pip install -r requirements.txt
 
 En Linux o WSL, crea el entorno con `python3 -m venv .venv`, actívalo con `source .venv/bin/activate` e instala las dependencias con `python -m pip install -r requirements.txt`.
 
+## Documentación por módulo
+
+| Módulo | Documento |
+| --- | --- |
+| 1 | [`IMPLEMENTATIONS.md`](modulo1_procesos/docs/IMPLEMENTATIONS.md) y [`WORKPLAN.md`](modulo1_procesos/docs/WORKPLAN.md) |
+| 2 | [`IMPLEMENTATIONS.md`](modulo2_sincronizacion/docs/IMPLEMENTATIONS.md) |
+| 3 | [`IMPLEMENTATIONS.md`](modulo3_paginacion/docs/IMPLEMENTATIONS.md) |
+| 4 | [`IMPLEMENTATIONS.md`](modulo4_memoria/docs/IMPLEMENTATIONS.md) y [`EXPERIMENTO.md`](modulo4_memoria/docs/EXPERIMENTO.md) |
+| 5 | [`IMPLEMENTATIONS.md`](modulo5_es_archivos/docs/IMPLEMENTATIONS.md) |
+| 6 | [`IMPLEMENTATIONS.md`](modulo6_seguridad/docs/IMPLEMENTATIONS.md) |
+| 7 | [`IMPLEMENTATIONS.md`](modulo7_distribuidos/docs/IMPLEMENTATIONS.md) |
+| GUI | [`docs/gui.md`](docs/gui.md): qué muestra cada pestaña y cómo usarla en la sustentación |
+
 ## Pruebas
 
-`make test` ejecuta toda la suite con `pytest`. Las pruebas que necesitan `gcc`, `make`, `matplotlib` o `valgrind` se omiten si falta la herramienta.
+`make test` ejecuta toda la suite con `pytest` (910 pruebas). Las pruebas que necesitan `gcc`, `make`, `matplotlib`, `valgrind` o una pantalla para la GUI se omiten si falta la herramienta. En Linux sin pantalla, la GUI se prueba con `xvfb-run python -m pytest tests/test_gui.py`.
 
 ## Problemas conocidos
 
-- **Módulo 2:** `modulo2_sincronizacion/c/lectores_escritores.c` tiene comentada la línea `// #include <semaphore.h>` (línea 53). El archivo no compila, y por eso fallan 1 prueba y 23 más tienen error en `tests/test_sincronizacion.py`. El resto de la suite pasa.
+- **Resuelto (13/12/2026):** `modulo2_sincronizacion/c/lectores_escritores.c` tenía comentado `#include <semaphore.h>` y no compilaba. Ahora compila con `-Werror` y sus 49 pruebas pasan.
+- Los programas en C (módulos 1, 2 y 5) usan llamadas POSIX: en Windows se compilan y ejecutan desde WSL. La GUI y todo el código Python funcionan en Windows, Linux y macOS.
+- Los costes de la comparación de VM y contenedores (Módulo 6) son valores ilustrativos, no mediciones.
