@@ -97,7 +97,7 @@ class SistemaArchivos:
         libres = len(self.libres)
         if libres == 0:
             return 0.0
-        mayor = max((l for _, l in self.huecos()), default=0)
+        mayor = max((largo for _, largo in self.huecos()), default=0)
         return round(100 * (1 - mayor / libres), 2)
 
     def accesos_para_bloque(self, nombre: str, k: int) -> int:
@@ -211,7 +211,7 @@ class SistemaArchivos:
             if hueco is None:
                 raise SinEspacio(
                     f"{nombre} necesita {n} bloques contiguos; hay {len(libres)} libres pero el hueco mayor "
-                    f"es de {max(l for _, l in self.huecos())} (fragmentación externa)"
+                    f"es de {max(largo for _, largo in self.huecos())} (fragmentación externa)"
                 )
             bloques = list(range(hueco, hueco + n))
         elif metodo == ENLAZADA:

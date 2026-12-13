@@ -18,7 +18,6 @@ Mecanismos que se muestran:
 
 from __future__ import annotations
 
-import heapq
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -87,8 +86,6 @@ class Red:
         self.tiempo = 0
         self.linea: list[Entrega] = []
         self._siguiente_id = 1
-        self._cola: list[tuple[int, int, Mensaje]] = []
-        self._orden = 0
 
     def _nuevo_id(self) -> int:
         self._siguiente_id += 1
@@ -190,7 +187,9 @@ def escenario_facultades(perdida: float = 0.2, semilla: int = 7, latencia: int =
     coordinador = Coordinador(red, "FC")
     for nodo, alumno in (("FIIS", "A303"), ("FIEE", "A404")):
         concedido = coordinador.pedir(nodo)
-        operaciones.append({"operacion": f"{nodo} pide permiso para MAT201", "resultado": {"concedido": concedido}})
+        operaciones.append({"operacion": f"{nodo} pide permiso para MAT201",
+                            "resultado": {"concedido": concedido,
+                                          "estado": "entra a la sección crítica" if concedido else "espera en cola"}})
     for nodo, alumno in (("FIIS", "A303"), ("FIEE", "A404")):
         registrar(f"{nodo} reserva MAT201 para {alumno}",
                   lambda n=nodo, a=alumno: red.llamar(n, "FC", "reservar_cupo", curso="MAT201", alumno=a))
