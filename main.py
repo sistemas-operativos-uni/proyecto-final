@@ -6,6 +6,16 @@ Cada subcomando corresponde a una etapa del simulador:
     python main.py procesos [--escenario RUTA] [--algoritmo A] [--quantum N]
                             [--cambio-contexto N] [--exportar] [--resultados DIR]
                                                Módulo 1: planificación de CPU
+    python main.py sincronizacion [--orden LLELE] Módulo 2: semáforos y mutex con hilos
+    python main.py paginacion [--marcos N] [--referencias "7 0 1 2"]
+                                               Módulo 3: FIFO, LRU y Óptimo
+    python main.py memoria [--estrategia E] [--total KB] [--unidad KB]
+                                               Módulo 4: memoria contigua
+    python main.py archivos                    Módulo 5: E/S y sistema de archivos
+    python main.py seguridad                   Módulo 6: seguridad y virtualización
+    python main.py distribuidos [--perdida P] [--procesos-reales]
+                                               Módulo 7: nodos y mensajes
+    python main.py integral                    los siete módulos, uno tras otro
 
 Códigos de salida: 0 todo bien, 1 escenario inválido o resultado con errores,
 2 uso incorrecto. Solo esta capa escribe en consola; los módulos devuelven datos.
@@ -24,6 +34,7 @@ from core.modelos import COMPLETADO, SimulationConfig
 from modulo1_procesos.py.adaptador import ModuloProcesos
 from modulo1_procesos.py.diagrama import informe_modulo
 from modulo1_procesos.py.planificador import ALGORITMOS, validos
+from orquestador import ejecutar, ejecutar_todos, informe, resumen_integral
 
 OK = 0
 ESCENARIO_INVALIDO = 1
@@ -60,6 +71,32 @@ def _crear_parser() -> argparse.ArgumentParser:
     )
     procesos.add_argument("--exportar", action="store_true", help="guarda la comparación en CSV, JSON y un gráfico PNG")
     procesos.add_argument("--resultados", type=Path, default=RESULTADOS_POR_DEFECTO, help="carpeta de exportación")
+
+    sincronizacion = subcomandos.add_parser("sincronizacion", help="semáforos, mutex y lectores-escritores (Módulo 2)")
+    sincronizacion.add_argument("--orden", default="LLELEEL", help="orden de llegada de lectores (L) y escritores (E)")
+    sincronizacion.add_argument("--hilos", type=int, default=4, help="hilos del contador compartido")
+
+    paginacion = subcomandos.add_parser("paginacion", help="paginación y reemplazo FIFO, LRU y Óptimo (Módulo 3)")
+    paginacion.add_argument("--escenario", type=Path, default=None, help="CSV de accesos (por defecto accesos_cupos.csv)")
+    paginacion.add_argument("--marcos", type=int, default=3, help="marcos físicos (por defecto 3)")
+    paginacion.add_argument("--referencias", default=None, help='cadena de referencias, por ejemplo "7 0 1 2 0 3"')
+
+    memoria = subcomandos.add_parser("memoria", help="asignación contigua y fragmentación (Módulo 4)")
+    memoria.add_argument("--escenario", type=Path, default=None, help="CSV de solicitudes de memoria")
+    memoria.add_argument("--estrategia", default="todas", help="primer, mejor, peor o todas")
+    memoria.add_argument("--total", type=int, default=512, help="memoria total en KB")
+    memoria.add_argument("--unidad", type=int, default=64, help="unidad de asignación en KB")
+
+    subcomandos.add_parser("archivos", help="sondeo, interrupciones, DMA y sistema de archivos (Módulo 5)")
+    subcomandos.add_parser("seguridad", help="autenticación, control de acceso, cifrado y virtualización (Módulo 6)")
+
+    distribuidos = subcomandos.add_parser("distribuidos", help="nodos, RPC y relojes de Lamport (Módulo 7)")
+    distribuidos.add_argument("--perdida", type=float, default=0.2, help="probabilidad de perder un mensaje (0 a <1)")
+    distribuidos.add_argument("--semilla", type=int, default=7, help="semilla de la red simulada")
+    distribuidos.add_argument("--procesos-reales", action="store_true", dest="procesos_reales",
+                              help="además, intercambia mensajes entre dos procesos reales del SO")
+
+    subcomandos.add_parser("integral", help="ejecuta los siete módulos y muestra un resumen")
     return parser
 
 
@@ -138,7 +175,51 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if argumentos.comando == "cargar":
         return _comando_cargar(argumentos.escenario)
-    return _comando_procesos(argumentos)
+    if argumentos.comando == "procesos":
+        return _comando_procesos(argumentos)
+    if argumentos.comando == "integral":
+        resultados = ejecutar_todos()
+        print(resumen_integral(resultados))
+        for resultado in resultados.values():
+            for error in resultado.errores:
+                print(f"[{resultado.modulo}] error: {error}", file=sys.stderr)
+        return OK if all(r.estado == COMPLETADO for r in resultados.values()) else ESCENARIO_INVALIDO
+    return _comando_modulo(argumentos)
+
+
+def _parametros(argumentos: argparse.Namespace) -> tuple[str, SimulationConfig, dict[str, object]]:
+    """Traduce los argumentos de un subcomando de módulo a (clave, config, parámetros)."""
+    comando = argumentos.comando
+    escenario = getattr(argumentos, "escenario", None)
+    config = SimulationConfig(escenario=escenario)
+    if comando == "sincronizacion":
+        return comando, config, {"orden": argumentos.orden, "hilos": argumentos.hilos}
+    if comando == "paginacion":
+        parametros: dict[str, object] = {"marcos": argumentos.marcos}
+        if argumentos.referencias:
+            from modulo3_paginacion.py.simulacion import parsear_referencias
+            parametros["referencias"] = parsear_referencias(argumentos.referencias)
+        return comando, config, parametros
+    if comando == "memoria":
+        return comando, config, {"estrategia": argumentos.estrategia, "total_kb": argumentos.total,
+                                 "unidad_kb": argumentos.unidad}
+    if comando == "distribuidos":
+        return comando, config, {"perdida": argumentos.perdida, "semilla": argumentos.semilla,
+                                 "procesos_reales": argumentos.procesos_reales}
+    return comando, config, {}
+
+
+def _comando_modulo(argumentos: argparse.Namespace) -> int:
+    try:
+        clave, config, parametros = _parametros(argumentos)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return USO_INCORRECTO
+    resultado = ejecutar(clave, config, **parametros)
+    print(informe(resultado))
+    for error in resultado.errores:
+        print(f"[{resultado.modulo}] error: {error}", file=sys.stderr)
+    return OK if resultado.estado == COMPLETADO else ESCENARIO_INVALIDO
 
 
 if __name__ == "__main__":
